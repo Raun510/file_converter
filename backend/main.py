@@ -1,5 +1,5 @@
-
 from fastapi import FastAPI, UploadFile, File
+from fastapi.responses import FileResponse
 import subprocess, os
 
 app = FastAPI()
@@ -11,27 +11,39 @@ os.makedirs(OUTPUT, exist_ok=True)
 
 @app.post("/convert/docx")
 async def docx_to_pdf(file: UploadFile = File(...)):
-    in_path = f"{UPLOAD}/{file.filename}"
-    with open(in_path, "wb") as f:
+    input_path = f"{UPLOAD}/{file.filename}"
+    output_file = file.filename.replace(".docx", ".pdf")
+    output_path = f"{OUTPUT}/{output_file}"
+
+    with open(input_path, "wb") as f:
         f.write(await file.read())
 
     subprocess.run([
         "libreoffice", "--headless",
         "--convert-to", "pdf",
         "--outdir", OUTPUT,
-        in_path
+        input_path
     ])
 
-    return {"status": "DOCX converted"}
+    return FileResponse(
+        output_path,
+        media_type="application/pdf",
+        filename=output_file
+    )
 
 @app.post("/convert/image")
 async def image_to_pdf(file: UploadFile = File(...)):
-    in_path = f"{UPLOAD}/{file.filename}"
-    out_path = f"{OUTPUT}/output.pdf"
+    input_path = f"{UPLOAD}/{file.filename}"
+    output_file = file.filename.split(".")[0] + ".pdf"
+    output_path = f"{OUTPUT}/{output_file}"
 
-    with open(in_path, "wb") as f:
+    with open(input_path, "wb") as f:
         f.write(await file.read())
 
-    subprocess.run(["convert", in_path, out_path])
-    return {"status": "Image converted"}
+    subprocess.run(["convert", input_path, output_path])
 
+    return FileResponse(
+        output_path,
+        media_type="application/pdf",
+        filename=output_file
+    )

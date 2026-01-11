@@ -1,4 +1,3 @@
-frontend/script.js
 function convert() {
   const file = document.getElementById("file").files[0];
   const type = document.getElementById("type").value;
@@ -9,5 +8,15 @@ function convert() {
   fetch(`/api/convert/${type}`, {
     method: "POST",
     body: form
-  }).then(() => alert("Conversion done"));
+  })
+  .then(res => res.blob())
+  .then(blob => {
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "converted.pdf";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
 }
